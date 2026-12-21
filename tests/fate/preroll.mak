@@ -49,6 +49,21 @@ endef
 $(eval $(call FATE_PREROLL_MATCH_TEST,mp3,MP3,MP3FLOAT,mp3float,gapless/gapless.mp3))
 $(eval $(call FATE_PREROLL_MATCH_TEST,mp3-itunes,MP3,MP3FLOAT,mp3float,gapless/gapless-itunes.mp3))
 
+# After a seek, Opus converges to a continuous decode, and a finite pre-roll
+# does not guarantee an exact match: the frames printed are those within
+# 1 LSB of it, silenced so that the output does not depend on the platform.
+# amix halves the difference, so 1 LSB is -96.33 dB. The seek points are
+# ones where the decoder converges slowly.
+# 1: test name, 2: sample, 3: seek target
+define FATE_PREROLL_OPUS_MATCH_TEST
+FATE_PREROLL_FFMPEG-$(call FRAMECRC, MATROSKA, OPUS, PCM_S16LE_ENCODER ARESAMPLE_FILTER AMIX_FILTER ASTATS_FILTER AMETADATA_FILTER ATRIM_FILTER ASETPTS_FILTER VOLUME_FILTER) += fate-preroll-opus-$(1)-match
+fate-preroll-opus-$(1)-match: CMD = framecrc $(PREROLL_OPT) -ss $(3) -t 0.3 -c:a opus -i $(TARGET_SAMPLES)/$(2) -c:a opus -i $(TARGET_SAMPLES)/$(2) -filter_complex "[0:a:0]asetpts=PTS-STARTPTS[seek];[1:a:0]atrim=start=$(3):duration=0.3,asetpts=PTS-STARTPTS[full];[seek][full]amix=inputs=2:weights=1|-1:duration=shortest,astats=metadata=1:reset=1:measure_overall=Peak_level:measure_perchannel=none,ametadata=mode=select:key=lavfi.astats.Overall.Peak_level:value=-96.33:function=less,volume=0,aresample" -c:a pcm_s16le
+endef
+
+$(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,celt,opus/testvector11.mka,9.25))
+$(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,silk,opus/testvector04.mka,6.66))
+$(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,hybrid,opus/testvector06.mka,8.88))
+
 # A seek that lands inside the priming, which here spans the first three
 # packets: the rest of the priming, or the pre-roll if longer, is skipped.
 FATE_PREROLL_FFMPEG-$(call FRAMECRC, CAF, AAC, PCM_S16LE_ENCODER ARESAMPLE_FILTER VOLUME_FILTER) += fate-preroll-aac-caf-decode-in-priming
@@ -64,12 +79,22 @@ fate-preroll-aac-mov-seek-forward: CMD = run libavformat/tests/seek$(EXESUF) $(T
 FATE_PREROLL_FFPROBE-$(call DEMDEC, CAF, AAC) += fate-preroll-aac-caf-landing-end
 fate-preroll-aac-caf-landing-end: CMD = run ffprobe$(PROGSSUF)$(EXESUF) $(PREROLL_OPT) -select_streams a:0 -read_intervals 5.45%+\#2 -show_entries packet=pts,duration:packet_side_data=skip_samples,discard_padding -print_format compact $(TARGET_SAMPLES)/caf/aac.caf
 FATE_PREROLL_FFPROBE-$(call DEMDEC, MATROSKA, OPUS) += fate-preroll-opus-mkv-landing-end
-fate-preroll-opus-mkv-landing-end: CMD = run ffprobe$(PROGSSUF)$(EXESUF) $(PREROLL_OPT) -select_streams a:0 -read_intervals 1.1%+\#2 -show_entries packet=pts,duration:packet_side_data=skip_samples,discard_padding -print_format compact $(TARGET_SAMPLES)/mkv/codec_delay_opus.mkv
+fate-preroll-opus-mkv-landing-end: CMD = run ffprobe$(PROGSSUF)$(EXESUF) $(PREROLL_OPT) -select_streams a:0 -read_intervals 1.1%+\#20 -show_entries packet=pts,duration:packet_side_data=skip_samples,discard_padding -print_format compact $(TARGET_SAMPLES)/mkv/codec_delay_opus.mkv
+
+# The pre-roll declared once the header of the next link of a chain is read.
+FATE_PREROLL_FFPROBE-$(call DEMDEC, OGG, OPUS) += fate-preroll-opus-ogg-chained-declared
+fate-preroll-opus-ogg-chained-declared: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -select_streams a:0 -count_packets -show_entries stream=nb_read_packets,seek_preroll -print_format compact $(TARGET_SAMPLES)/ogg-opus/chained-meta.ogg
 
 # A seek on the video stream, just after a keyframe: the audio pre-roll
 # still needs room.
 FATE_PREROLL_SEEK-$(call DEMDEC, MOV, AAC H264) += fate-preroll-aac-mov-seek-video
 fate-preroll-aac-mov-seek-video: CMD = run libavformat/tests/seek$(EXESUF) $(TARGET_SAMPLES)/h264/twofields_packet.mp4 -stream_id 0 -seekback 182000 -frames 4 -duration 3 $(PREROLL_OPT)
+
+# The same seek next to an Opus track, without the pre-roll flag: the audio
+# starts its pre-roll before the picture of the video key, and no earlier
+# than the DTS of that key.
+FATE_PREROLL_SEEK-$(call ALLYES, MOV_DEMUXER CAF_DEMUXER MP4_MUXER H264_PARSER H264_DECODER OPUS_DECODER FILE_PROTOCOL) += fate-preroll-opus-mov-seek-video-noflag
+fate-preroll-opus-mov-seek-video-noflag: CMD = seek_output mp4 "-i $(TARGET_SAMPLES)/h264/twofields_packet.mp4 -i $(TARGET_SAMPLES)/caf/opus.caf -map 0:v:0 -map 1:a:0 -c copy" -seekback 1200000 -frames 2 -duration 0
 
 # A seek on the stream that starts later, close enough to its start that
 # the seek targets it: the other stream is already past its own start.
