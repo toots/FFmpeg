@@ -414,6 +414,16 @@ fate-mov-seek-aac-coarse-video-clock: CMD = transcode lavfi "testsrc2=s=48x32:r=
     "-read_intervals 0.8%+\#4 -show_entries packet=stream_index,pts,dts -of compact" \
     "-i $(TARGET_SAMPLES)/h264/twofields_packet.mp4"
 
+# The MP3 pre-roll is longer than the reordering delay of the video key
+# that the seek lands on.
+FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call TRANSCODE, MPEG4, MP4 MOV, LAVFI_INDEV TESTSRC2_FILTER WRAPPED_AVFRAME_DECODER MP3_DEMUXER MP3FLOAT_DECODER) \
+                        += fate-mov-seek-audio-long-preroll
+fate-mov-seek-audio-long-preroll: CMD = transcode lavfi "testsrc2=s=64x64:r=25:d=1" mp4 \
+    "-t 1 -map 0:v -map 1:a -c:v mpeg4 -bf:v 1 -g:v 4 -c:a copy" \
+    "-map 0:v -c copy -frames:v 1" \
+    "-read_intervals 0.8%+\#4 -show_entries stream=index,seek_preroll:packet=stream_index,pts,dts -print_format compact" \
+    "-i $(TARGET_SAMPLES)/gapless/gapless.mp3"
+
 # Seek both tracks to the same key sample despite the composition offsets.
 FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call ALLYES, MOV_DEMUXER MP4_MUXER FILE_PROTOCOL) += fate-mov-mp4-ctts-seek-two-tracks
 fate-mov-mp4-ctts-seek-two-tracks: CMD = run_with_temp \

@@ -1,0 +1,15 @@
+a54842037f98d190a624d78f5b0bddf6 *tests/data/fate/mov-seek-audio-long-preroll.mp4
+56868 tests/data/fate/mov-seek-audio-long-preroll.mp4
+#extradata 0:       31, 0x64c405ed
+#tb 0: 1/12800
+#media_type 0: video
+#codec_id 0: mpeg4
+#dimensions 0: 64x64
+#sar 0: 1/1
+0,       -512,          0,      512,     2863, 0x2d06080c
+packet|stream_index=1|pts=24239|dts=24239
+packet|stream_index=1|pts=25391|dts=25391
+packet|stream_index=1|pts=26543|dts=26543
+packet|stream_index=1|pts=27695|dts=27695
+stream|index=0
+stream|index=1|seek_preroll=10272
