@@ -1572,6 +1572,7 @@ static int codec_close(AVFormatContext *s, FFStream *sti)
         goto fail;
 
     avctx_new->pkt_timebase = sti->avctx->pkt_timebase;
+    avctx_new->custom_seek_preroll = sti->avctx->custom_seek_preroll;
 
     avcodec_free_context(&sti->avctx);
     sti->avctx = avctx_new;
