@@ -635,6 +635,8 @@ static av_cold int opus_decode_init(AVCodecContext *avctx)
     avctx->sample_fmt  = AV_SAMPLE_FMT_FLTP;
     if (!avctx->sample_rate)
         avctx->sample_rate = 48000;
+    avctx->seek_preroll = FFMAX(avctx->seek_preroll,
+                                av_rescale(OPUS_SEEK_PREROLL_US, avctx->sample_rate, AV_TIME_BASE));
 
     c->fdsp = avpriv_float_dsp_alloc(0);
     if (!c->fdsp)

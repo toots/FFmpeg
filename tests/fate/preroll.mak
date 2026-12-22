@@ -230,8 +230,8 @@ fate-preroll-opus-ogg-concat-seek-bounded: CMD = seek_concat_output $(PREROLL_OG
 FATE_PREROLL_SEEK-$(call ALLYES, CONCAT_DEMUXER $(PREROLL_OGG_SECONDS_DEPS)) += fate-preroll-opus-ogg-concat-seek-boundary
 fate-preroll-opus-ogg-concat-seek-boundary: CMD = seek_concat_output $(PREROLL_OGG_SECONDS) -seekforw 5000000 -seekmin 4999000 -seekmax 5030000 -frames 1 -duration 0 $(PREROLL_OPT)
 
-# A seek that lands on the first packet of the second segment discards its
-# priming only.
+# A seek close to the start of the second segment: a pre-roll that reaches
+# the first segment reads its last packet first.
 FATE_PREROLL_SEEK-$(call ALLYES, CONCAT_DEMUXER $(PREROLL_OGG_SECONDS_DEPS)) += fate-preroll-opus-ogg-concat-seek-second-start
 fate-preroll-opus-ogg-concat-seek-second-start: CMD = seek_concat_output $(PREROLL_OGG_SECONDS) -seekforw 5080000 -seekmin 4993500 -seekmax 6000000 -frames 1 -duration 0 $(PREROLL_OPT)
 

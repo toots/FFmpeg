@@ -33,6 +33,7 @@
 #include "internal.h"
 #include "mathops.h"
 #include "libopus.h"
+#include "opus/tab.h"
 #include "vorbis_data.h"
 
 struct libopus_context {
@@ -75,6 +76,8 @@ static av_cold int libopus_decode_init(AVCodecContext *avc)
         av_log(avc, AV_LOG_WARNING, "Invalid sample rate %d\n", avc->sample_rate);
         return AVERROR(EINVAL);
     }
+    avc->seek_preroll = FFMAX(avc->seek_preroll,
+                              av_rescale(OPUS_SEEK_PREROLL_US, avc->sample_rate, AV_TIME_BASE));
 
     avc->sample_fmt     = avc->request_sample_fmt == AV_SAMPLE_FMT_FLT ?
                           AV_SAMPLE_FMT_FLT : AV_SAMPLE_FMT_S16;
