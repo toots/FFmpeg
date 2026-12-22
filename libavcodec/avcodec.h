@@ -1959,6 +1959,17 @@ typedef struct AVCodecContext {
      * - decoding: Set by user.
      */
     enum AVDiscard skip_pred;
+
+    /**
+     * Number of samples to skip after a discontinuity, in place of
+     * seek_preroll, or -1 to use seek_preroll.
+     *
+     * avcodec_parameters_from_context() exports it as
+     * AVCodecParameters.seek_preroll.
+     * - encoding: unused
+     * - decoding: Set by user.
+     */
+    int custom_seek_preroll;
 } AVCodecContext;
 
 /**

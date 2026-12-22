@@ -179,7 +179,8 @@ int avcodec_parameters_from_context(AVCodecParameters *par,
         par->frame_size       = codec->frame_size;
         par->initial_padding  = codec->initial_padding;
         par->trailing_padding = codec->trailing_padding;
-        par->seek_preroll     = codec->seek_preroll;
+        par->seek_preroll     = codec->custom_seek_preroll >= 0 ?
+                                codec->custom_seek_preroll : codec->seek_preroll;
         break;
     case AVMEDIA_TYPE_SUBTITLE:
         par->width  = codec->width;

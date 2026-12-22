@@ -64,6 +64,20 @@ $(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,celt,opus/testvector11.mka,9.25))
 $(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,silk,opus/testvector04.mka,6.66))
 $(eval $(call FATE_PREROLL_OPUS_MATCH_TEST,hybrid,opus/testvector06.mka,8.88))
 
+# A pre-roll set by the user, shorter than the one of the decoder.
+FATE_PREROLL_FFPROBE-$(call DEMDEC, CAF, OPUS) += fate-preroll-opus-caf-declared-custom
+fate-preroll-opus-caf-declared-custom: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -custom_seek_preroll 4800 -select_streams a:0 -show_entries stream=codec_name,sample_rate,initial_padding,seek_preroll -print_format compact $(TARGET_SAMPLES)/caf/opus.caf
+# A seek lands and discards for that pre-roll, 100 ms, and not for the 400 ms
+# of the decoder.
+FATE_PREROLL_FFPROBE-$(call DEMDEC, CAF, OPUS) += fate-preroll-opus-caf-landing-custom
+fate-preroll-opus-caf-landing-custom: CMD = run ffprobe$(PROGSSUF)$(EXESUF) $(PREROLL_OPT) -custom_seek_preroll 4800 -select_streams a:0 -read_intervals $(PREROLL_SEEK_TS)%+\#2 -show_entries packet=pts,duration:packet_side_data=skip_samples -print_format compact $(TARGET_SAMPLES)/caf/opus.caf
+# The MP3 decoder declares its pre-roll with each frame.
+FATE_PREROLL_FFPROBE-$(call DEMDEC, MP3, MP3FLOAT) += fate-preroll-mp3-declared-custom
+fate-preroll-mp3-declared-custom: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -custom_seek_preroll 4800 -select_streams a:0 -show_entries stream=codec_name,sample_rate,initial_padding,seek_preroll -print_format compact $(TARGET_SAMPLES)/gapless/gapless.mp3
+# Probing reopens the decoder on MPEG-TS.
+FATE_PREROLL_FFPROBE-$(call DEMDEC, MPEGTS, OPUS) += fate-preroll-opus-mpegts-declared-custom
+fate-preroll-opus-mpegts-declared-custom: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -custom_seek_preroll 4800 -select_streams a:0 -show_entries stream=codec_name,sample_rate,initial_padding,seek_preroll -print_format compact $(TARGET_SAMPLES)/opus/test-8-7.1.opus-small.ts
+
 # A seek that lands inside the priming, which here spans the first three
 # packets: the rest of the priming, or the pre-roll if longer, is skipped.
 FATE_PREROLL_FFMPEG-$(call FRAMECRC, CAF, AAC, PCM_S16LE_ENCODER ARESAMPLE_FILTER VOLUME_FILTER) += fate-preroll-aac-caf-decode-in-priming
@@ -84,6 +98,10 @@ fate-preroll-opus-mkv-landing-end: CMD = run ffprobe$(PROGSSUF)$(EXESUF) $(PRERO
 # The pre-roll declared once the header of the next link of a chain is read.
 FATE_PREROLL_FFPROBE-$(call DEMDEC, OGG, OPUS) += fate-preroll-opus-ogg-chained-declared
 fate-preroll-opus-ogg-chained-declared: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -select_streams a:0 -count_packets -show_entries stream=nb_read_packets,seek_preroll -print_format compact $(TARGET_SAMPLES)/ogg-opus/chained-meta.ogg
+FATE_PREROLL_FFPROBE-$(call DEMDEC, OGG, OPUS) += fate-preroll-opus-ogg-chained-declared-custom
+fate-preroll-opus-ogg-chained-declared-custom: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -custom_seek_preroll 2400 -select_streams a:0 -count_packets -show_entries stream=nb_read_packets,seek_preroll -print_format compact $(TARGET_SAMPLES)/ogg-opus/chained-meta.ogg
+FATE_PREROLL_FFPROBE-$(call DEMDEC, OGG, OPUS) += fate-preroll-opus-ogg-chained-declared-zero
+fate-preroll-opus-ogg-chained-declared-zero: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -custom_seek_preroll 0 -select_streams a:0 -count_packets -show_entries stream=nb_read_packets,seek_preroll -print_format compact $(TARGET_SAMPLES)/ogg-opus/chained-meta.ogg
 
 # A seek on the video stream, just after a keyframe: the audio pre-roll
 # still needs room.
