@@ -15076,7 +15076,12 @@ static int64_t mov_seek_anchor(const AVStream *st, AVRational time_base,
         return av_rescale_q(dts, time_base, st->time_base);
 
     /* Rounding the PTS up can skip a cue still active at the seek point. */
-    return av_sat_sub64(av_rescale_q_rnd(pts, time_base, st->time_base, AV_ROUND_DOWN), delay);
+    pts = av_rescale_q_rnd(pts, time_base, st->time_base, AV_ROUND_DOWN);
+    if (!delay)
+        return pts;
+    /* A pre-roll longer than the reordering delay keeps the DTS anchor. */
+    return FFMAX(av_sat_sub64(pts, delay),
+                 av_rescale_q(dts, time_base, st->time_base));
 }
 
 static int mov_read_seek(AVFormatContext *s, int stream_index, int64_t sample_time, int flags)

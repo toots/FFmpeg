@@ -7,9 +7,9 @@ a54842037f98d190a624d78f5b0bddf6 *tests/data/fate/mov-seek-audio-long-preroll.mp
 #dimensions 0: 64x64
 #sar 0: 1/1
 0,       -512,          0,      512,     2863, 0x2d06080c
-packet|stream_index=1|pts=24239|dts=24239
-packet|stream_index=1|pts=25391|dts=25391
-packet|stream_index=1|pts=26543|dts=26543
-packet|stream_index=1|pts=27695|dts=27695
+packet|stream_index=1|pts=31151|dts=31151
+packet|stream_index=0|pts=10240|dts=9216
+packet|stream_index=1|pts=32303|dts=32303
+packet|stream_index=1|pts=33455|dts=33455
 stream|index=0
 stream|index=1|seek_preroll=10272
